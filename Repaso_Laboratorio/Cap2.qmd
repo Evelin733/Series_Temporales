@@ -1,0 +1,374 @@
+---
+title: "Repaso_2"
+format: html
+editor: visual
+---
+
+## Capítulo 2
+
+1.  Explore las siguientes cuatro series temporales: `Bricks` de `aus_production`, `Lynx` de `pelt`, `Close` de `gafa_stock`, `Demand` de `vic_elec`.
+
+    -   Utilice `?` (o `help()`) para obtener información sobre los datos de cada serie.
+
+    -   ¿Cuál es el intervalo de tiempo de cada serie?
+
+    -   Utilice `autoplot()` para producir un gráfico temporal de cada serie.
+
+    -   Para el último gráfico, modifique las etiquetas de los ejes y el título.
+
+```{r}
+library(fpp3)
+
+```
+
+```{r}
+?aus_production 
+#?pelt
+#?gafa_stock
+#?#vic_elec
+```
+
+```{r}
+#aus_production  #Datos Trimestrales
+#pelt            #Datos anuales  
+gafa_stock       #Datos por fecha y hora
+#vic_elec
+```
+
+```{r}
+autoplot(aus_production, Bricks)+
+  labs(title="Producción de ladrillos en Australia")
+```
+
+```{r}
+autoplot(pelt, Lynx)+
+  labs(title="Pieles de liebra y lince")
+```
+
+```{r}
+autoplot(gafa_stock, Close)+
+  labs(title="Precios para GAFA")
+```
+
+```{r}
+autoplot(vic_elec, Demand)+
+  labs(
+    title="Demanda eléctrica", 
+    x="Fecha y hora",
+    y="Demanda (MW)"
+  )
+```
+
+2.  Utilice `filter()` para encontrar qué días correspondieron al precio de cierre máximo para cada una de las cuatro acciones en `gafa_stock`.
+
+```{r}
+gafa_stock |>
+  group_by(Symbol) |>
+  filter(Close == max(Close))
+```
+
+```{r}
+install.packages("USgas")
+```
+
+4.  El paquete `USgas` contiene datos sobre la demanda de gas natural en Estados Unidos.
+
+    a.  Instale el paquete `USgas`.
+
+    b.  Cree una tsibble a partir de `us_total` con el año como índice y el estado como clave.
+
+    c.  Dibuje el consumo anual de gas natural por estado para el área de New England (que comprende los estados de Maine, Vermont, New Hampshire, Massachusetts, Connecticut y Rhode Island).
+
+```{r}
+library(USgas)
+```
+
+```{r}
+us_total
+us_gas_ts <- us_total |>
+  as_tsibble(index = year, key=state) #1.266 x 3 son filas x columnas
+#[1Y] : intervalo de tiempo
+#state[53] : 53 series temporales independientes
+us_gas_ts
+```
+
+```{r}
+estados <- c("Maine", "Vermont", "New Hampshire", "Massachusetts", "Connecticut", "Rhode Island")
+us_gas_ts |>
+  filter(state %in% estados) |>
+  autoplot(y)
+```
+
+6.  El conjunto de datos `aus_arrivals` incluye las llegadas internacionales trimestrales a Australia procedentes de Japón, Nueva Zelanda, Reino Unido y Estados Unidos.
+
+    -   Utilice `autoplot()`, `gg_season()` y `gg_subseries()` para comparar las diferencias entre las llegadas de estos cuatro países.
+
+    -   ¿Puede identificar alguna observación inusual?
+
+```{r}
+aus_arrivals
+```
+
+```{r}
+#autoplot: las tres series de tiempo se observan sobrepuestas 
+autoplot(aus_arrivals, Arrivals)+
+  labs(
+    title="Llegadas internacionales a Australia", 
+    x="Trimestre",
+    y="Llegadas"
+  )
+```
+
+```{r}
+#gg_season:  la serie de tiempo para cada lugar de origen y cada año
+gg_season(aus_arrivals, Arrivals)+
+  labs(
+    title="Llegadas internacionales a Australia", 
+    x="Trimestre",
+    y="Llegadas"
+  )
+```
+
+```{r}
+#gg_subseries: la series de tiempo para cada origen y cada trimestre a lo largo del tiempo
+gg_subseries(aus_arrivals, Arrivals)+
+  labs(
+    title="Llegadas internacionales a Australia", 
+    x="Trimestre",
+    y="Llegadas"
+  )
+```
+
+7.  En `aus_retail` se proporcionan datos mensuales del comercio minorista australiano. Seleccione una de las siguientes series temporales (pero elija su propio valor para la semilla):
+
+    ```         
+    set.seed(12345678) myseries <- aus_retail |>   filter(`Series ID` == sample(aus_retail$`Series ID`, 1))
+    ```
+
+    Explore la serie temporal de comercio minorista elegida utilizando las siguientes funciones:
+
+    `autoplot()`, `gg_season()`, `gg_subseries()`, `gg_lag()`,
+
+    `ACF() |> autoplot()`
+
+    ¿Detecta estacionalidad, ciclicidad y tendencia? ¿Qué aprende sobre la serie?
+
+```{r}
+aus_retail
+```
+
+```{r}
+set.seed(2026) # Cambia este número por el que prefieras
+
+myseries <- aus_retail |>
+  filter(`Series ID` == sample(aus_retail$`Series ID`,1))
+myseries
+```
+
+```{r}
+autoplot(myseries, Turnover)+
+  labs(
+    title="Facturación del comercio minorista",
+    x="Mensuales",
+    y="Turnover" #Volumen de ventas
+  )
+```
+
+```{r}
+gg_season(myseries, Turnover)+
+  labs(
+    title="Facturación del comercio minorista",
+    x="Mensuales",
+    y="Turnover" #Volumen de ventas
+  )
+```
+
+```{r}
+gg_subseries(myseries, Turnover)+
+  labs(
+    title="Facturación del comercio minorista",
+    x="Mensuales",
+    y="Turnover" #Volumen de ventas
+  )
+```
+
+```{r}
+#gg_lag() : compara la serie $y_t$ con sus valores pasados $y_{t-k}$ (retardos o lags)
+#k=1 con el mes anterior, k=2 con dos meses antes, etc
+# la línea punteada $y_t=y_{t-k}$, cuanto más cerca estén los puntos, más similar es la facturación a la de k meses antes
+
+
+gg_lag(myseries, Turnover)+
+  labs(
+    title="Facturación del comercio minorista",
+    x="Mensuales",
+    y="Turnover" #Volumen de ventas
+  )
+
+
+# Sobre este gráfico:
+# Tendencia: Los puntos se agrupan bastante cerca de la diagonal y suben juntos hacia valores mayores. Esto indica que cuando las ventas son altas o van creciendo, tienden a mantenerse altas o seguir creciendo en los meses siguientes.
+# 
+```
+
+## Tendencia:
+
+**Fuerte autocorrelación positiva (tendencia):** en todos los paneles (`lag 1` a `lag 9`), los puntos se agrupan bastante cerca de la diagonal y suben juntos hacia valores mayores. Esto indica que cuando las ventas son altas o van creciendo, tienden a mantenerse altas o seguir creciendo en los meses siguientes.
+
+## Estacionalidad:
+
+**Estacionalidad visible por mes (`season`):** algunos meses aparecen sistemáticamente desplazados respecto a otros (por ejemplo, se aprecian trayectorias más altas en meses de fin de año como diciembre/noviembre frente a meses más bajos).
+
+# ACF :
+
+Se muestra la función ACF de Turnover a lo largos de distintos retardos medidos en meses, que tan correlacionada esta la serie actual con sus valores separados por k meses
+
+Las líneas punteadas marcan el umbral aproximado de significancia estadística. Si la barra queda por fuera de las líneas, la correlación en ese retardo es estadísticamente relevante, si queda dentro, puede deberse al azar.
+
+```{r}
+myseries |>
+  ACF(Turnover) |>
+  autoplot()+
+  labs(title = "ACF de la serie minorista", x = "Retardo", y = "ACF")
+# Sobre el gráfico:
+# Estacionalidad mensual (diciembre)
+```
+
+8.  Utilice las siguientes funciones gráficas: `autoplot()`, `gg_season()`, `gg_subseries()`, `gg_lag()`, `ACF()` y explore las características de las siguientes series temporales: «Total Private» `Employed` de `us_employment`, `Bricks` de `aus_production`, `Hare` de `pelt`, «H02» `Cost` de `PBS`, y `Barrels` de `us_gasoline`.
+
+    -   ¿Puede detectar estacionalidad, ciclicidad y tendencia?
+
+    -   ¿Qué aprende sobre las series?
+
+    -   ¿Qué puede decir sobre los patrones estacionales?
+
+    -   ¿Puede identificar algún año inusual?
+
+```{r}
+us_employment
+```
+
+```{r}
+us_employment |>
+  filter(Title=="Total Private") |>
+  autoplot()+
+  labs(
+    title="Total Private",
+    x="Mes",
+    y="Empleados"
+  )
+```
+
+Tendencia creciente a largo plazo con caídas asociadas a recesiones económicas (comportamiento cíclico) y estacionalidad mensual.
+
+```{r}
+us_employment |>
+  filter(Title=="Total Private") |>
+  gg_season()+
+  labs(
+    title="Total Private",
+    x="Mes",
+    y="Empleados"
+  )
+```
+
+```{r}
+us_employment |>
+  filter(Title=="Total Private") |>
+  gg_subseries()+
+  labs(
+    title="Total Private",
+    x="Mes",
+    y="Empleados"
+  )
+```
+
+```{r}
+us_employment |>
+  filter(Title=="Total Private") |>
+  gg_lag()+
+  labs(
+    title="Total Private",
+    x="Mes",
+    y="Empleados"
+  )
+```
+
+```{r}
+us_employment |>
+  filter(Title=="Total Private") |>
+  ACF(Employed) |>
+  autoplot()+
+  labs(
+    title="Total Private",
+    x="Mes",
+    y="Empleados"
+  )
+```
+
+10. Los datos `aus_livestock` contienen el número total mensual de cerdos sacrificados en Victoria, Australia, desde julio de 1972 hasta diciembre de 2018. Utilice `filter()` para extraer los sacrificios de cerdos en Victoria entre 1990 y 1995. Utilice `autoplot()` y `ACF()` para estos datos. ¿En qué se diferencian del ruido blanco? Si se utiliza un período de datos más largo, ¿qué diferencia supone para la ACF?
+
+```{r}
+?aus_livestock
+aus_livestock
+```
+
+```{r}
+aus_livestock |>
+  distinct(State)
+```
+
+```{r}
+pigs_90_95 <- aus_livestock |>
+  filter(
+    State =="Victoria",
+    Animal=="Pigs",
+    year(Month) >= 1990,     #el año de la columna indexada por mes sea ...
+    year(Month) <= 1995
+  )
+pigs_90_95
+```
+
+```{r}
+autoplot(pigs_90_95)+
+  labs(
+    title="Sacrificios de cerdos en Victoria entre el 90 y 95",
+    x="Mes",
+    y="Datos"
+  )
+```
+
+```{r}
+pigs_90_95 |>
+  ACF(Count, lag_max = 48) |>
+  autoplot()+
+  labs(
+    title = "Cerdos sacrificados en Victoria (1990–1995)",
+    x = "Mes",
+    y = "Cantidad"
+  )
+```
+
+-   **¿En qué se diferencian del ruido blanco?** El ruido blanco no tiene autocorrelación significativa (casi todos los picos del `ACF` caen dentro de $\pm 1.96/\sqrt{T}$ y no hay patrón predecible). Aquí verás autocorrelaciones claramente distintas de cero en ciertos retardos (por ejemplo, en el retardo 1 o en retardos estacionales), lo que indica que las observaciones consecutivas o separadas por ciertos meses están relacionadas y hay estructura/patrón (no es simple ruido aleatorio independiente).
+
+-   **Si se usa un período de datos más largo (por ejemplo, toda la serie desde 1972 hasta 2018):** al aumentar el tamaño de muestra $T$, las bandas de confianza $\pm 1.96/\sqrt{T}$ se hacen **más estrechas** (más cercanas a 0), y además se aprecian con mayor claridad los patrones de largo plazo (tendencia/cambios de nivel o estacionalidad).
+
+11. 
+
+<!-- -->
+
+a.  Utilice el siguiente código para calcular los cambios diarios en los precios de cierre de las acciones de Google.
+
+    ```{r}
+    dgoog <- gafa_stock |>
+      filter(Symbol == "GOOG", year(Date) >= 2018) |>
+      mutate(trading_day = row_number()) |>
+      update_tsibble(index = trading_day, regular = TRUE) |>
+      mutate(diff = difference(Close))
+    ```
+
+b.  ¿Por qué era necesario volver a indexar el tsibble?
+
+c.  Represente gráficamente estas diferencias y su ACF.
+
+d.  ¿Parecen los cambios en los precios de las acciones ruido blanco?

@@ -1,0 +1,263 @@
+---
+title: "Cap3"
+format: html
+editor: visual
+---
+
+## 3.7 Ejercicios
+
+1.  Considere la información del PIB (GDP) en `global_economy`. Represente el PIB per cápita de cada país a lo largo del tiempo. ¿Qué país tiene el PIB per cápita más alto? ¿Cómo ha cambiado a lo largo del tiempo?
+
+```{r}
+library(fpp3)
+```
+
+```{r}
+global_economy |>
+  distinct(Country)
+```
+
+```{r}
+global_economy
+```
+
+```{r}
+global_economy |>
+  filter(Country=="Afghanistan") |>
+  fill_gaps(GDP=0, Population=0) |>
+  autoplot(GDP/Population)
+```
+
+PIB de EE. UU.: crece de forma pronunciada a lo largo del tiempo (tendencia casi exponencial). Una transformación logarítmica o Box-Cox ($\lambda$ cercano a $0$) suaviza el crecimiento exponencial y convierte cambios porcentuales en variaciones más lineales.
+
+```{r}
+#Ver los registros más altos de PIB 
+global_economy |>
+  group_by(Country) |>
+  filter(GDP==max(GDP))
+```
+
+```{r}
+# Ver los registros más altos de PIB per cápita
+global_economy |>
+  mutate(gdp_per_capita = GDP/Population) |>
+  group_by(Country) |>
+  filter(gdp_per_capita==max(gdp_per_capita)) |>
+  select(Country, Year, gdp_per_capita)
+```
+
+```{r}
+global_economy |>
+  mutate(gdp_per_capita = GDP / Population) |>
+  as_tsibble() |> #Convertir el objetov tsibble en un tibble reordenando filas
+  arrange(desc(gdp_per_capita)) |> #Odena de forma descendente la columna gdp_per_capita
+  select(Country, Year, gdp_per_capita) |>
+  head(15)
+```
+
+**País más alto:** en la base `global_economy` suelen destacar **Mónaco** y **Liechtenstein** (y en ciertos años Luxemburgo o países petroleros/financieros pequeños), con picos muy superiores al resto.
+
+2.  Para cada una de las series siguientes, haz un gráfico de los datos. Si la transformación te parece adecuada, hazla y describe el efecto.
+
+    -   PIB de Estados Unidos de `global_economy`.
+
+    -   Sacrificio de «Toros, bueyes y novillos» de Victoria en `aus_livestock`.
+
+    -   Demanda de electricidad de Victoria en `vic_elec`.
+
+    -   Producción de gas en `aus_production`.
+
+```{r}
+global_economy |>
+  filter(Country=="United States") |>
+  autoplot(GDP)+
+  labs(
+    title="PIB de USA",
+    x="Año",
+    y="US"
+  )
+```
+
+**PIB de EE. UU.:** crece de forma pronunciada a lo largo del tiempo (tendencia casi exponencial). Una transformación logarítmica o Box-Cox ($\lambda$ cercano a $0$) suaviza el crecimiento exponencial y convierte cambios porcentuales en variaciones más lineales.
+
+```{r}
+aus_livestock |>
+  distinct(State, Animal)
+```
+
+```{r}
+aus_livestock |>
+  filter(State=="Victoria", Animal=="Bulls, bullocks and steers" ) |>
+  autoplot(Count)+
+  labs(
+   title = "Sacrificio de «Toros, bueyes y novillos» de Victoria",
+   y = "Cantidad"
+  )
+```
+
+**Sacrificio de *Bulls, bullocks and steers* en Victoria:** tiene fluctuaciones y caídas marcadas a lo largo del tiempo, pero su amplitud no crece de forma proporcional con un nivel ascendente fuerte; una transformación no es tan imprescindible como en series con estacionalidad multiplicativa creciente.
+
+```{r}
+vic_elec
+```
+
+```{r}
+vic_elec |>
+  autoplot(Demand)+
+  labs(
+    title = "Demanda de electricidad de Victoria"
+  )
+```
+
+```{r}
+aus_production |>
+  autoplot(Gas)+
+  labs(
+    title = "Producción de gas en Australia"
+  )
+```
+
+**Producción de gas en Australia:** muestra un fuerte aumento del nivel y **una estacionalidad cuya amplitud crece mucho a medida que aumenta la serie**. Aquí una transformación Box-Cox (con $\lambda$ pequeño, alrededor de $0.1$ como en el ejemplo del capítulo) estabiliza la varianza estacional.
+
+3.  ¿Por qué no es útil una transformación Box-Cox para los datos de `canadian_gas`?
+
+```{r}
+canadian_gas |>
+  autoplot()
+```
+
+**El tamaño de las fluctuaciones estacionales no aumenta de forma constante y proporcional con el nivel de la serie** (por ejemplo, la amplitud estacional sube en un tramo intermedio y luego baja o cambia de forma distinta a lo largo del tiempo).
+
+Como el objetivo principal de Box-Cox es estabilizar una varianza que crece/decrece con el nivel, aplicarla aquí no simplifica el patrón de forma limpia ni resuelve el cambio de forma estacional.
+
+4.  ¿Qué transformación de Box-Cox seleccionaría para sus datos de venta al por menor (del ejercicio 7 de la [sección 2.10](https://otexts.com/fppsp/graphics.html#sec-graphics-exercises))?
+
+```{r}
+set.seed(2026) # Cambia este número por el que prefieras
+
+myseries <- aus_retail |>
+  filter(`Series ID` == sample(aus_retail$`Series ID`,1))
+myseries
+```
+
+```{r}
+lambda <- myseries |>
+  features(Turnover, features = guerrero) |>
+  pull(lambda_guerrero)
+lambda
+myseries |>
+  autoplot(box_cox(Turnover, lambda))+
+  labs(
+    title="Facturación del comercio minorista",
+    x="Mensuales",
+    y="Turnover" #Volumen de ventas
+  )
+```
+
+Al elegir ese `lambda`, la amplitud de los picos y valles estacionales se vuelve más uniforme de principio a fin.
+
+5.  Para las series siguientes, busque una transformación de Box-Cox adecuada para estabilizar la varianza. Tabaco de `aus_production`, pasajeros de clase turista entre Melbourne y Sydney de `ansett`, y recuento de peatones en la estación Southern Cross de `pedestrian`.
+
+```{r}
+lambda_tobacco <- aus_production |>
+  features(Tobacco, features = guerrero) |>
+  pull(lambda_guerrero)
+lambda_tobacco
+aus_production |>
+  autoplot(box_cox(Tobacco, lambda_tobacco))+
+  labs(
+    title = "Producción de tabaco transformada"
+  )
+```
+
+```{r}
+lambda_pasajeros <- ansett |>
+  filter(Class == "Economy", Airports == "MEL-SYD") |>
+  features(Passengers, features = guerrero) |>
+  pull(lambda_guerrero)
+lambda_pasajeros
+ansett |>
+  filter(Class == "Economy", Airports == "MEL-SYD") |>
+  autoplot(box_cox(Passengers, lambda_pasajeros))+
+  labs(
+    title = "Pasajeros de clase turista entre Melbourne y Sydney"
+  )
+```
+
+```{r}
+ansett 
+```
+
+7.  Considere los últimos cinco años de los datos de Gas de `aus_production`.
+
+    ```         
+    gas <- tail(aus_production, 5 * 4) |> select(Gas)
+    ```
+
+    a.  Grafique la serie temporal. ¿Puedes identificar fluctuaciones estacionales y/o una tendencia-ciclo?
+
+    b.  Utilice `classical_decomposition` con `type=multiplicative` para calcular la tendencia-ciclo y los índices estacionales.
+
+    c.  ¿Apoyan los resultados la interpretación gráfica de la parte a?
+
+    d.  Calcule y represente gráficamente los datos desestacionalizados.
+
+    e.  Cambie una observación para que sea un valor atípico (por ejemplo, añada 300 a una observación) y vuelva a calcular los datos desestacionalizados. ¿Cuál es el efecto del valor atípico?
+
+    f.  ¿Hay alguna diferencia si el valor atípico está cerca del final en lugar de en el medio de la serie temporal?
+
+```{r}
+gas <- tail(aus_production, 5 * 4) |> select(Gas)
+head(gas)
+```
+
+```{r}
+gas |>
+  autoplot(Gas)+
+  labs(title = "Producción de gas (submuestra)", x = "Trimestre", y = "Gas")
+```
+
+```{r}
+dcmp <- gas |>
+  model(
+    classical_decomposition(Gas, type = "multiplicative")
+  ) |>
+  components()
+dcmp |>
+  autoplot()+
+  labs(
+    x = "Trimestre",
+    title = "Descomposición multiplicativa clásica del gas."
+  )
+
+```
+
+Los índices estacionales multiplicativos confirman qué trimestres tienen valores por encima ($> 1$) o por debajo ($< 1$) del nivel de tendencia-ciclo, coincidiendo con el patrón estacional visto en el gráfico.
+
+```{r}
+dcmp |>
+  ggplot(aes(x = Quarter)) +
+  geom_line(aes(y = season_adjust), colour = "gray50")
+```
+
+```{r}
+# Caso 1: outlier (+300) a mitad de la serie
+gas_mid <- gas |>
+  mutate(Gas = if_else(row_number() == 27, Gas + 300, Gas))
+
+sa_mid <- gas_mid |>
+  model(classical_decomposition(Gas, type = "multiplicative")) |>
+  components()
+
+# Caso 2: outlier (+300) cerca del final de la serie
+gas_end <- gas |>
+  mutate(Gas = if_else(row_number() == 50, Gas + 300, Gas))
+
+sa_end <- gas_end |>
+  model(classical_decomposition(Gas, type = "multiplicative")) |>
+  components()
+```
+
+**Efecto del outlier:** la descomposición clásica **no es robusta** a valores atípicos. El salto de $+300$ altera la media móvil de tendencia-ciclo en los trimestres cercanos y también distorsiona el índice estacional de ese trimestre (y, por tanto, la serie desestacionalizada).
+
+**En medio vs. cerca del final:** en medio afecta a las ventanas centradas alrededor de ese punto y al promedio de ese trimestre a lo largo de la serie; cerca del final, además de afectar los últimos valores, ten en cuenta que en la descomposición clásica los extremos no tienen estimación de tendencia-ciclo por el ancho de la media móvil, y el impacto sobre la serie ajustada dependerá de cuánto mueva el índice estacional de ese trimestre.

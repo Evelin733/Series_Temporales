@@ -1,0 +1,43 @@
+---
+title: "Cap4"
+format: html
+editor: visual
+---
+
+1.  Escribe una función para calcular la media y la desviación típica de una serie temporal y aplícala a los datos de `PBS`. Represente gráficamente la serie con la media más alta y la serie con la desviación estándar más baja.
+
+```{r}
+library(fpp3)
+PBS
+```
+
+```{r}
+mean_sd <- function(x){
+  c(
+    mean = mean(x, na.rm = TRUE),
+    sd = sd(x, na.rm = TRUE)
+  )
+}
+```
+
+```{r}
+pbs_stats <- PBS |>
+  features(Cost, mean_sd)
+pbs_stats
+```
+
+```{r}
+# 1. Identificar la serie con la media más alta
+max_mean_series <- pbs_stats |>
+  filter(mean == max(mean, na.rm = TRUE))
+
+# 2. Filtrar el tsibble original PBS y graficar Cost
+PBS |>
+  semi_join(max_mean_series, by = c("Concession", "Type", "ATC1", "ATC2")) |>
+  autoplot(Cost) +
+  labs(
+    title = "Serie de PBS con mayor media en Cost",
+    x = "Mes",
+    y = "Cost"
+  )
+```
