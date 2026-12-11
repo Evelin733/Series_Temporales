@@ -1,0 +1,131 @@
+---
+title: "Cap5"
+format: html
+editor: visual
+---
+
+1.  Calcule predicciones para las siguientes series utilizando el método `NAIVE(y)`, `SNAIVE(y)` o `RW(y ~ drift())` que resulte más apropiado en cada caso:
+
+    -   Población australiana (`global_economy`)
+
+    -   Ladrillos (`aus_production`)
+
+    -   Corderos NSW (`aus_livestock`)
+
+    -   Riqueza de los hogares (`hh_budget`).
+
+    -   Facturación australiana de comida para llevar (`aus_retail`).
+
+2.  Usa `SNAIVE()` si la serie tiene **estacionalidad** marcada (patrones repetitivos por trimestre o mes).
+
+-   Usa `RW(y ~ drift())` si tiene **tendencia** sostenida (crece o decrece a largo plazo).
+
+-   Usa `NAIVE(y)` si no tiene estacionalidad clara ni tendencia fuerte, o es económica/financiera tipo caminata aleatoria.
+
+```{r}
+library(fpp3)
+```
+
+```{r}
+global_economy |>
+  distinct(Country)
+```
+
+```{r}
+global_economy |>
+  filter(Country == "Australia") |>
+  autoplot()
+```
+
+```{r}
+global_economy |>
+  filter(Country == "Australia") |>
+  model(RW(Population ~ drift())) |>
+  forecast(h = "5 years")
+```
+
+```{r}
+aus_production |>
+  model(SNAIVE(Bricks)) |>
+  forecast(h = "3 years")
+```
+
+```{r}
+aus_production |>
+  autoplot(Bricks) #Presenta estacionalidad trimestral
+```
+
+```{r}
+aus_livestock |>
+  filter(State == "New South Wales", Animal == "Lambs") |>
+  model(SNAIVE(Count)) |>
+  forecast(h = "3 years")
+
+```
+
+```{r}
+hh_budget |>
+  filter(Country == "Australia") |>
+  model(RW(Wealth ~ drift())) |>
+  forecast(h = "5 years")
+```
+
+```{r}
+aus_retail |>
+  filter(Industry == "Takeaway food services") |>
+  model(SNAIVE(Turnover)) |>
+  forecast(h = "3 years")
+```
+
+2.  Utilice el precio de las acciones de Facebook (conjunto de datos `gafa_stock`) para hacer lo siguiente:
+
+    a.  Genere un gráfico temporal de la serie.
+
+    b.  Calcule predicciones utilizando el método de la deriva y represéntelas gráficamente.
+
+    c.  Demuestre que las predicciones son idénticas a la prolongación de la recta trazada entre la primera y la última observación.
+
+    d.  Pruebe a utilizar algunas de las otras funciones de referencia para predecir el mismo conjunto de datos. ¿Cuál crees que es la mejor? ¿Por qué?
+
+```{r}
+#a)
+gafa_stock |>
+  filter(Symbol == "FB") |>
+  autoplot(Close)
+```
+
+```{r}
+gafa_stock |>
+  distinct(Symbol)
+```
+
+```{r}
+gafa_stock
+```
+
+```{r}
+fb_stock <- gafa_stock |>
+  filter(Symbol == "FB") |>
+  mutate(day = row_number()) |>
+  update_tsibble(index = day, regular = TRUE)
+
+```
+
+```{r}
+fb_fc <- fb_stock |>
+  model(RW(Close ~ drift())) |>
+  forecast(h = 30) 
+```
+
+```{r}
+fb_fc |>
+  autoplot(fb_stock)
+```
+
+```{r}
+fb_fit <- fb_stock |>
+  model(MEAN(Close), NAIVE(Close), RW(Close ~ drift()))
+fb_fit |>
+  forecast(h = 30) |>
+  autoplot(fb_stock)
+```
